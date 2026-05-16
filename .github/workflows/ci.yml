@@ -1,0 +1,28 @@
+name: 05-glucovision-api-gateway CI/CD
+
+on:
+  push:
+    paths:
+      - '05-glucovision-api-gateway/**'
+      - '.github/workflows/05-glucovision-api-gateway-ci.yml'
+  pull_request:
+    paths:
+      - '05-glucovision-api-gateway/**'
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and Push (Dry Run)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: glucovision/05-glucovision-api-gateway:test

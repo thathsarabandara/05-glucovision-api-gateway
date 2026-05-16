@@ -27,7 +27,21 @@ GlucoVision API Gateway is the **unified entry point** for all client traffic �
 
 ```
 05-glucovision-api-gateway/
-└── (Git repository initialised — structure to be scaffolded)
+├── src/
+│   ├── api/
+│   ├── config/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   │   ├── index.js
+│   │   └── healthRoutes.js
+│   ├── services/
+│   ├── app.js
+│   └── server.js
+├── tests/
+├── .env.example
+└── package.json
 ```
 
 > **Note:** This repository is in the initialisation phase. The gateway configuration will be scaffolded when Phase 1 development begins.
