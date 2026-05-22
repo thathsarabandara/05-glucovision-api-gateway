@@ -1,3 +1,10 @@
+/**
+ * GlucoVision API Gateway - Express Application Initializer
+ * 
+ * Integrates global security frameworks, CORS policies, logger streams,
+ * request serializers, and maps consolidated /api/v1 and diagnostic routes.
+ */
+
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -6,35 +13,56 @@ const routes = require('./routes');
 
 const app = express();
 
-// Security Middleware
+// 1. Core Security Middleware
 app.use(helmet());
-app.use(cors());
+app.use(cors({
+  origin: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : '*',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Correlation-ID'],
+  credentials: true
+}));
 
-// Logging
+// 2. HTTP Request Logger
+// In production, we could stream logs to Promtail/Loki. Morgan logs to stdout.
 app.use(morgan('dev'));
 
-// Body Parsing
+// 3. Body Parsing Middleware
+// Note: body restreaming in proxyMiddleware.js guarantees that proxied POST/PUT requests do not hang.
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// API Routes
+// 4. Mount API Routes
 app.use('/api/v1', routes);
 
-// Root Endpoint
+// 5. Gateway Root Endpoint
 app.get('/', (req, res) => {
-  res.json({
-    message: 'Welcome to GlucoVision API Gateway',
+  res.status(200).json({
+    message: 'Welcome to the GlucoVision AI Platform Unified API Gateway',
     version: '1.0.0',
-    status: 'online'
+    status: 'online',
+    documentation: 'See repo-docs/08-api-gateway.md for full specs',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Error Handling
+// 6. 404 Not Found Handler
+app.use((req, res, next) => {
+  res.status(404).json({
+    status: 'fail',
+    message: `Resource not found: ${req.method} ${req.originalUrl}`,
+    code: 'NOT_FOUND'
+  });
+});
+
+// 7. Global Error Boundary Handler
 app.use((err, req, res, next) => {
-  console.error(err.stack);
+  console.error('[Gateway] [FatalError] Uncaught Exception:', err.stack);
   res.status(500).json({
     status: 'error',
-    message: 'Internal Server Error'
+    message: 'An unexpected gateway internal server error occurred.',
+    code: 'GATEWAY_INTERNAL_ERROR',
+    // Do not leak stack traces to clients in production
+    detail: process.env.NODE_ENV === 'development' ? err.message : undefined
   });
 });
 
